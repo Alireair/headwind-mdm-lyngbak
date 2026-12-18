@@ -10,6 +10,8 @@
 services:
   hmdm:
     build: .
+    ports:
+      - "5000:5000"
     environment:
       SQL_HOST: postgresql
       SQL_PORT: "5432"
