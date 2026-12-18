@@ -1,0 +1,52 @@
+# Headwind MDM Community - Docker Compose stack for Lyngbak
+# Based on the official h-mdm/hmdm-docker docker-compose.yaml (hmdm 0.1.9, PostgreSQL 12).
+# Changes for Lyngbak:
+#  - certbot service removed: Lyngbak provides automatic HTTPS (TLS) at its edge
+#  - hmdm serves plain HTTP on port 5000 (the only Lyngbak ingress port)
+#  - bind mounts replaced by named volumes (persistent storage on Lyngbak)
+#  - MQTT push port 31000 stays internal to the app; expose it as a public TCP
+#    port with the Lyngbak ports API if devices can reach that port.
+
+services:
+  hmdm:
+    build: .
+    environment:
+      SQL_HOST: postgresql
+      SQL_PORT: "5432"
+      SQL_BASE: ${SQL_BASE:-hmdm}
+      SQL_USER: ${SQL_USER:-hmdm}
+      SQL_PASS: ${SQL_PASS}
+      PROTOCOL: https
+      BASE_DOMAIN: ${BASE_DOMAIN:-}
+      ADMIN_EMAIL: ${ADMIN_EMAIL}
+      SHARED_SECRET: ${SHARED_SECRET}
+      HMDM_VARIANT: os
+      DOWNLOAD_CREDENTIALS: ""
+      HMDM_URL: https://h-mdm.com/files/hmdm-5.41.1-os.war
+      CLIENT_VERSION: "6.40"
+      INSTALL_LANGUAGE: en
+      FORCE_RECONFIGURE: ${FORCE_RECONFIGURE:-}
+      HTTPS_LETSENCRYPT: "false"
+      HTTPS_CERT_PATH: /cert
+      JAVA_OPTS: "-Xms256m -Xmx512m"
+    volumes:
+      - hmdm_work:/usr/local/tomcat/work
+      - hmdm_conf:/usr/local/tomcat/conf/Catalina/localhost
+      - hmdm_webapps:/usr/local/tomcat/webapps
+    depends_on:
+      - postgresql
+
+  postgresql:
+    image: postgres:12-alpine
+    environment:
+      POSTGRES_USER: ${SQL_USER:-hmdm}
+      POSTGRES_PASSWORD: ${SQL_PASS}
+      POSTGRES_DB: ${SQL_BASE:-hmdm}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+
+volumes:
+  hmdm_work:
+  hmdm_conf:
+  hmdm_webapps:
+  pgdata:
